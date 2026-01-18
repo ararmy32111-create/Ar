@@ -3,132 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Assistant - Login & Auth</title>
+    <title>My AI Assistant</title>
     <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-        body { background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 380px; text-align: center; }
-        
-        .profile-initial { 
-            width: 70px; height: 70px; background-color: #ddd; color: white; 
-            border-radius: 50%; display: flex; align-items: center; justify-content: center; 
-            font-size: 28px; font-weight: bold; margin: 0 auto 20px; text-transform: uppercase; 
-        }
-
-        h2 { color: #333; }
-        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; }
-        
-        .btn-main { 
-            width: 100%; padding: 12px; background-color: #1a73e8; color: white; 
-            border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 10px;
-        }
-
-        .btn-google { 
-            width: 100%; padding: 10px; background: white; border: 1px solid #dadce0; 
-            border-radius: 6px; display: flex; align-items: center; justify-content: center; 
-            cursor: pointer; margin-top: 15px;
-        }
-
-        .btn-google img { width: 18px; margin-right: 10px; }
-        .error-msg { color: red; font-size: 13px; margin-top: 5px; display: none; }
-        .divider { margin: 20px 0; border-top: 1px solid #eee; position: relative; }
-        .divider span { position: absolute; top: -10px; background: white; padding: 0 10px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #888; }
+        body { font-family: sans-serif; background: #f4f4f9; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .box { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        .profile-circle { width: 60px; height: 60px; background: #ddd; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; margin: 0 auto 15px; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        #chatSection { display: none; width: 100%; max-width: 500px; height: 90vh; flex-direction: column; background: white; }
+        #messages { flex: 1; overflow-y: auto; padding: 15px; background: #f9f9f9; }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <div id="userIcon" class="profile-initial">?</div>
-        <h2 id="title">Login</h2>
-
-        <input type="email" id="email" placeholder="Email Address">
+    <div id="loginSection" class="box">
+        <div id="userIcon" class="profile-circle">?</div>
+        <h2>AI Login</h2>
+        <input type="email" id="email" placeholder="Email">
         <input type="password" id="password" placeholder="Password">
-        <div id="errorBox" class="error-msg">Email registered nahi hai!</div>
-        
-        <button class="btn-main" onclick="handleEmailLogin()">Log In</button>
-        
-        <div class="divider"><span>YA</span></div>
-
-        <button class="btn-google" onclick="handleGoogleAuth()">
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
-            Google ke saath aage badhein
+        <button onclick="emailLogin()">Login</button>
+        <p>OR</p>
+        <button style="background: white; color: black; border: 1px solid #ccc;" onclick="googleLogin()">
+            Sign in with Google
         </button>
+    </div>
 
-        <p style="font-size: 13px; margin-top: 15px;">
-            Naya account? <a href="#" onclick="alert('Google Sign-in use karein registration ke liye')">Register</a>
-        </p>
+    <div id="chatSection">
+        <div style="padding: 15px; background: #1a73e8; color: white; display: flex; align-items: center;">
+            <div id="chatUserIcon" class="profile-circle" style="width:35px; height:35px; font-size:16px; margin:0 10px 0 0;"></div>
+            <span>AI Assistant</span>
+        </div>
+        <div id="messages"></div>
+        <div style="padding: 10px; display: flex;">
+            <input type="text" id="userInput" placeholder="Sawal puchein..." style="margin:0;">
+            <button onclick="askAI()" style="width: auto; margin-left: 5px;">Bhejein</button>
+        </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, signInWithRedirect, GoogleAuthProvider, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-        // Firebase Config (Yahan apni details bharein)
+        // YAHAN APNA FIREBASE CONFIG PASTE KAREIN
         const firebaseConfig = {
-            apiKey: "AIzaSyCJlEdNPvG_lshDsyY35PSYHEdASF7OogE",
-  authDomain: "ar-ai-63f5e.firebaseapp.com",
-  databaseURL: "https://ar-ai-63f5e-default-rtdb.firebaseio.com",
-  projectId: "ar-ai-63f5e",
-  storageBucket: "ar-ai-63f5e.firebasestorage.app",
-  messagingSenderId: "314082866569",
-  appId: "1:314082866569:web:ec25968970fdb422d55d58"
-};
+            apiKey: "AIzaSy...", 
+            authDomain: "ar-ai-63f5e.firebaseapp.com",
+            projectId: "ar-ai-63f5e",
+            storageBucket: "ar-ai-63f5e.appspot.com",
+            messagingSenderId: "...",
+            appId: "..."
+        };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
 
-        // 1. Google Auth Logic: Saare Google accounts dikhayega
-        window.handleGoogleAuth = async () => {
-            try {
-                // Jab user ispe click karega, device ke saare Gmail accounts popup mein show honge
-                const result = await signInWithPopup(auth, provider);
-                const user = result.user;
-                updateUserUI(user.displayName || user.email);
-                alert("Namaste, " + user.displayName + "! Aapka account set hai.");
-            } catch (error) {
-                console.error(error);
-                alert("Login fail ho gaya: " + error.message);
+        // Google Login
+        window.googleLogin = () => signInWithRedirect(auth, provider);
+
+        // Check Login Result
+        getRedirectResult(auth).then((result) => {
+            if (result && result.user) {
+                showChat(result.user);
             }
-        };
+        });
 
-        // 2. Email Login Logic: Check karega ki user pehle se hai ya nahi
-        window.handleEmailLogin = async () => {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const errorBox = document.getElementById('errorBox');
-
-            if (!email || !password) {
-                alert("Please email aur password dono bharein.");
-                return;
-            }
-
-            try {
-                const userCredential = await signInWithEmailAndPassword(auth, email, password);
-                updateUserUI(email);
-                errorBox.style.display = "none";
-                alert("Login kamyab raha!");
-            } catch (error) {
-                // Agar user nahi mila ya password galat hai
-                console.error(error.code);
-                errorBox.style.display = "block";
-                if (error.code === 'auth/user-not-found') {
-                    errorBox.innerText = "Yeh email registered nahi hai. Pehle sign up karein!";
-                } else if (error.code === 'auth/wrong-password') {
-                    errorBox.innerText = "Galat password!";
-                } else {
-                    errorBox.innerText = "Login mein galti: " + error.message;
-                }
-            }
-        };
-
-        // UI update: Pehla akshar dikhana
-        function updateUserUI(name) {
-            const initial = name.charAt(0).toUpperCase();
-            const icon = document.getElementById('userIcon');
-            icon.innerText = initial;
-            icon.style.backgroundColor = '#34a853';
+        function showChat(user) {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('chatSection').style.display = 'flex';
+            const initial = (user.displayName || user.email)[0].toUpperCase();
+            document.getElementById('chatUserIcon').innerText = initial;
+            document.getElementById('chatUserIcon').style.background = "#34a853";
         }
+
+        // Gemini AI Call (Iske liye aapko Gemini API key ki zaroorat hogi)
+        window.askAI = async () => {
+            const input = document.getElementById('userInput').value;
+            if(!input) return;
+            const msgDiv = document.getElementById('messages');
+            msgDiv.innerHTML += `<p><b>Aap:</b> ${input}</p>`;
+            document.getElementById('userInput').value = '';
+            
+            // Yahan Gemini API fetch call aayega
+            msgDiv.innerHTML += `<p><i>AI soch raha hai...</i></p>`;
+        };
     </script>
 </body>
 </html>
