@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant - Login & Auth</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 380px; text-align: center; }
+        
+        .profile-initial { 
+            width: 70px; height: 70px; background-color: #ddd; color: white; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+            font-size: 28px; font-weight: bold; margin: 0 auto 20px; text-transform: uppercase; 
+        }
+
+        h2 { color: #333; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; }
+        
+        .btn-main { 
+            width: 100%; padding: 12px; background-color: #1a73e8; color: white; 
+            border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 10px;
+        }
+
+        .btn-google { 
+            width: 100%; padding: 10px; background: white; border: 1px solid #dadce0; 
+            border-radius: 6px; display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; margin-top: 15px;
+        }
+
+        .btn-google img { width: 18px; margin-right: 10px; }
+        .error-msg { color: red; font-size: 13px; margin-top: 5px; display: none; }
+        .divider { margin: 20px 0; border-top: 1px solid #eee; position: relative; }
+        .divider span { position: absolute; top: -10px; background: white; padding: 0 10px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="userIcon" class="profile-initial">?</div>
+        <h2 id="title">Login</h2>
+
+        <input type="email" id="email" placeholder="Email Address">
+        <input type="password" id="password" placeholder="Password">
+        <div id="errorBox" class="error-msg">Email registered nahi hai!</div>
+        
+        <button class="btn-main" onclick="handleEmailLogin()">Log In</button>
+        
+        <div class="divider"><span>YA</span></div>
+
+        <button class="btn-google" onclick="handleGoogleAuth()">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+            Google ke saath aage badhein
+        </button>
+
+        <p style="font-size: 13px; margin-top: 15px;">
+            Naya account? <a href="#" onclick="alert('Google Sign-in use karein registration ke liye')">Register</a>
+        </p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // Firebase Config (Yahan apni details bharein)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCJlEdNPvG_lshDsyY35PSYHEdASF7OogE",
+  authDomain: "ar-ai-63f5e.firebaseapp.com",
+  databaseURL: "https://ar-ai-63f5e-default-rtdb.firebaseio.com",
+  projectId: "ar-ai-63f5e",
+  storageBucket: "ar-ai-63f5e.firebasestorage.app",
+  messagingSenderId: "314082866569",
+  appId: "1:314082866569:web:ec25968970fdb422d55d58"
+};
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // 1. Google Auth Logic: Saare Google accounts dikhayega
+        window.handleGoogleAuth = async () => {
+            try {
+                // Jab user ispe click karega, device ke saare Gmail accounts popup mein show honge
+                const result = await signInWithPopup(auth, provider);
+                const user = result.user;
+                updateUserUI(user.displayName || user.email);
+                alert("Namaste, " + user.displayName + "! Aapka account set hai.");
+            } catch (error) {
+                console.error(error);
+                alert("Login fail ho gaya: " + error.message);
+            }
+        };
+
+        // 2. Email Login Logic: Check karega ki user pehle se hai ya nahi
+        window.handleEmailLogin = async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorBox = document.getElementById('errorBox');
+
+            if (!email || !password) {
+                alert("Please email aur password dono bharein.");
+                return;
+            }
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                updateUserUI(email);
+                errorBox.style.display = "none";
+                alert("Login kamyab raha!");
+            } catch (error) {
+                // Agar user nahi mila ya password galat hai
+                console.error(error.code);
+                errorBox.style.display = "block";
+                if (error.code === 'auth/user-not-found') {
+                    errorBox.innerText = "Yeh email registered nahi hai. Pehle sign up karein!";
+                } else if (error.code === 'auth/wrong-password') {
+                    errorBox.innerText = "Galat password!";
+                } else {
+                    errorBox.innerText = "Login mein galti: " + error.message;
+                }
+            }
+        };
+
+        // UI update: Pehla akshar dikhana
+        function updateUserUI(name) {
+            const initial = name.charAt(0).toUpperCase();
+            const icon = document.getElementById('userIcon');
+            icon.innerText = initial;
+            icon.style.backgroundColor = '#34a853';
+        }
+    </script>
+</body>
+</html>
